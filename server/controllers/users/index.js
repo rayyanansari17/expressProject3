@@ -1,6 +1,4 @@
 import express from "express"
-import "../../models/Users/User.js"
-import "../../models/Blogs/Blogs.js"
 import userModel from "../../models/Users/User.js"
 import blogModel from "../../models/Blogs/Blogs.js"
 
@@ -21,13 +19,14 @@ router.get("/getall", async (req,res)=>{
 
 // get user by id 
 
-router.post("/:id", async (req,res)=>{
+router.get("/getbyid/:id", async (req,res)=>{
     try {
-        const users = await userModel.findById(req.params.id)
-        if(!users){
-            return res.status(200).json({msg:"User not found"})
-        }
-        res.status(200).json({success:true, users})
+        let input = req.params.id;
+        let user = await userModel.findOne(
+            {_id:input},
+            {fullname:1,_id:0, email:1}
+        )
+        res.status(200).json({success:true, user})
     } catch (error) {
         console.log(error);
         res.status(500).json({msg:error})
@@ -89,23 +88,22 @@ router.delete("/deleteall", async (req,res)=>{
 
 // creating blog 
 
-router.post("/create", async (req,res)=>{
+router.post("/createblog", async (req,res)=>{
     try {
         let{title,description,content} =req.body;
-        const userId = req.user.id;
 
-        if(title || description || content){
+        if(!title || !description || !content){
             return res.status(400).json({msg:"allfields are required"});
 
         }
 
-        let finalCreate = {
+        let document = {
             title,
             description,
             content,
-            user_id:userId
+            userid:req.user.id
         }
-        await blogModel.create(finalCreate)
+        await blogModel.insertOne(document)
         res.status(200).json({msg:"Blog created successfully"});
         
     } catch (error) {
@@ -113,6 +111,8 @@ router.post("/create", async (req,res)=>{
         res.status(500).json({msg:error});
     }
 })
+
+
 
 
 export default router 
